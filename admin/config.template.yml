@@ -1,0 +1,123 @@
+# Configuration de l'administration (Sveltia CMS).
+# Ce fichier est un MODÈLE : à chaque build, les __MOTS__ sont remplacés puis le résultat est publié
+# dans /admin/config.yml. Voir README.md pour le fonctionnement complet.
+
+backend:
+  name: github
+  repo: __DEPOT_GITHUB__      # détecté automatiquement sur Netlify (ou site.config.json → depotGithub)
+  # Authentification : jeton d'accès personnel GitHub (voir README.md). Pas d'OAuth à installer.
+  auth_methods: [token]
+
+app_title: Administration – __NOM_DU_SITE__
+site_url: __URL_DU_SITE__
+display_url: __URL_DU_SITE__
+
+# Où sont rangées les images téléversées (dans le dépôt GitHub) : dossier « uploads ».
+# L'original est conservé tel quel : aucune transformation n'est configurée ici.
+media_folder: uploads
+public_folder: /uploads
+media_libraries:
+  all:
+    slugify_filename: true    # « Mon Image 2.PNG » devient « mon-image-2.png »
+    max_file_size: 15728640   # 15 Mo maximum par image
+  stock_assets: false         # pas de banques de photos (Pexels, Unsplash…) dans la fenêtre d'import
+
+slug:
+  encoding: ascii
+  clean_accents: true
+
+collections:
+  - name: ressources
+    label: Ressources
+    label_singular: Ressource
+    icon: image
+    description: >-
+      Une fiche = une image à télécharger. ⚠️ Droits : les images qui montrent des personnages connus
+      (Dora l’exploratrice, Pat’ Patrouille, Yakari, Gabby, Minnie…) doivent faire l’objet d’une vérification
+      des droits avant toute diffusion publique ou utilisation commerciale. Cochez « Droits à vérifier »
+      sur ces fiches ; la liste se filtre dans la barre de recherche.
+    folder: content/ressources
+    extension: yml
+    format: yml
+    create: true
+    delete: true
+    identifier_field: titre
+    slug: "{{fields.type}}-{{slug}}"
+    summary: "{{titre}} · {{type}}"
+    sortable_fields: [date, titre, type]
+    view_filters:
+      - { label: Coloriages, field: type, pattern: coloriage }
+      - { label: Activités, field: type, pattern: activite }
+      - { label: Jeux, field: type, pattern: jeu }
+      - { label: Droits à vérifier, field: droits_a_verifier, pattern: true }
+      - { label: Masquées du site, field: publie, pattern: false }
+    fields:
+      - label: Image à télécharger
+        name: image
+        widget: image
+        required: true
+        choose_url: false
+        hint: "Format PNG, JPG ou WebP (15 Mo max). Le fichier est conservé tel quel pour le téléchargement : il n'est pas réduit ni modifié."
+      - label: Titre
+        name: titre
+        widget: string
+        hint: "Court et précis, avec les accents (ex. « Princesse sirène avec une baleine »). Ne décrivez que ce que vous êtes sûr(e) de voir."
+      - label: Type
+        name: type
+        widget: select
+        default: coloriage
+        options:
+          - { label: Coloriage, value: coloriage }
+          - { label: Activité, value: activite }
+          - { label: Jeu, value: jeu }
+      - label: Thèmes
+        name: themes
+        widget: relation
+        collection: reglages
+        file: themes
+        value_field: "themes.*.nom"
+        display_fields: ["themes.*.nom"]
+        search_fields: ["themes.*.nom"]
+        multiple: true
+        required: false
+        hint: "Un ou deux thèmes. Pour en ajouter un nouveau : menu Réglages → Thèmes."
+      - label: Texte alternatif (facultatif)
+        name: alt
+        widget: string
+        required: false
+        hint: "Une phrase courte pour les personnes qui ne voient pas l'image. Laissez vide : un texte automatique est créé à partir du titre."
+      - label: Publiée sur le site
+        name: publie
+        widget: boolean
+        default: true
+        hint: "Décochez pour masquer la fiche sans la supprimer."
+      - label: Droits à vérifier
+        name: droits_a_verifier
+        widget: boolean
+        default: false
+        hint: "À cocher si l'image montre un personnage de dessin animé, de série ou de film connu."
+      - label: Note interne (non publiée)
+        name: note
+        widget: text
+        required: false
+      - label: Date d'ajout
+        name: date
+        widget: datetime
+        auto_now: [create]
+
+  - name: reglages
+    label: Réglages
+    icon: tune
+    files:
+      - name: themes
+        label: Thèmes
+        file: content/themes.yml
+        format: yml
+        fields:
+          - label: Liste des thèmes
+            name: themes
+            widget: list
+            summary: "{{fields.nom}}"
+            hint: "L'ordre ici est l'ordre d'affichage sur le site. Pour renommer un thème existant, modifiez aussi les fiches concernées ; sinon ajoutez simplement un nouveau thème."
+            fields:
+              - { label: Nom du thème, name: nom, widget: string }
