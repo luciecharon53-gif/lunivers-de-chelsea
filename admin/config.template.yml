@@ -62,6 +62,16 @@ collections:
         name: titre
         widget: string
         hint: "Court et précis, avec les accents (ex. « Princesse sirène avec une baleine »). Ne décrivez que ce que vous êtes sûr(e) de voir."
+      - label: Titre pour Google (facultatif)
+        name: titre_seo
+        widget: string
+        required: false
+        hint: "Environ 60 caractères, unique. Laissez vide : un titre est créé automatiquement à partir du titre."
+      - label: Description courte (facultatif)
+        name: description
+        widget: text
+        required: false
+        hint: "1 ou 2 phrases naturelles, affichées sous le titre et proposées à Google. Ne décrivez que ce qui est visible sur l'image."
       - label: Type
         name: type
         widget: select
@@ -104,6 +114,121 @@ collections:
         name: date
         widget: datetime
         auto_now: [create]
+
+  - name: produits
+    label: Produits (kits payants)
+    label_singular: Produit
+    icon: shopping_bag
+    description: >-
+      Kits numériques vendus sur Payhip. Une fiche = une page de vente, avec en option une bannière sur l'accueil,
+      un encart sous les coloriages liés et une page gratuite d'entrée pour Google. ⚠️ Ne déposez JAMAIS le PDF payant
+      ici : seuls les visuels de présentation (PNG, JPG, WebP) sont acceptés par le site.
+    folder: content/produits
+    extension: yml
+    format: yml
+    create: true
+    delete: true
+    identifier_field: nom
+    slug: "{{slug}}"
+    summary: "{{nom}} · {{prix}} €"
+    media_folder: /uploads/produits
+    public_folder: /uploads/produits
+    fields:
+      - { label: Affiché sur le site, name: actif, widget: boolean, default: true, hint: "Décochez pour retirer la page, la bannière et les encarts sans supprimer le produit." }
+      - { label: Nom officiel du produit, name: nom, widget: string }
+      - { label: "Nom court (menus, fil d’Ariane)", name: nom_court, widget: string, required: false }
+      - { label: Adresse de la page, name: url, widget: string, hint: "Sans espace ni accent, ex. kit-lutin-farceur-noel. Elle donne /kit-lutin-farceur-noel/. À ne plus changer une fois la page connue de Google." }
+      - { label: Nom de campagne (suivi UTM), name: campagne, widget: string, required: false, hint: "Ex. kit-lutin-farceur-noel. Par défaut : l'adresse de la page." }
+      - { label: Prix, name: prix, widget: number, value_type: float, min: 0, step: 0.1, hint: "En euros, ex. 3.5" }
+      - { label: Devise, name: devise, widget: string, default: EUR }
+      - { label: Lien d’achat Payhip, name: lien_achat, widget: string, pattern: ["^https://", "Adresse complète commençant par https://"], hint: "Tous les boutons d'achat du site y mènent (des paramètres UTM sont ajoutés automatiquement)." }
+      - { label: Texte du bouton d’achat, name: bouton_achat, widget: string, default: "Acheter mon kit – {prix}", hint: "{prix} est remplacé par le prix." }
+      - { label: Public visé, name: public, widget: string, required: false }
+      - { label: Âge minimum, name: age_min, widget: number, value_type: int, required: false }
+      - { label: Âge maximum, name: age_max, widget: number, value_type: int, required: false }
+      - { label: Format, name: format, widget: string, required: false, hint: "Ex. PDF à imprimer · 29 pages A4" }
+      - { label: Date de mise en vente, name: date, widget: datetime, auto_now: [create] }
+      - { label: Titre de la page (H1), name: titre_h1, widget: string }
+      - { label: Titre pour Google, name: titre_seo, widget: string, hint: "Environ 60 caractères." }
+      - { label: Description pour Google, name: description_seo, widget: text, hint: "Environ 155 caractères." }
+      - { label: Phrase d’accroche, name: accroche, widget: string, required: false }
+      - { label: Visuel principal, name: visuel, widget: image, choose_url: false, hint: "Visuel réel du produit (PNG, JPG ou WebP). Jamais le PDF payant." }
+      - { label: Texte alternatif du visuel, name: visuel_alt, widget: text, hint: "Décrivez ce que montre vraiment l'image." }
+      - { label: Couverture (bannière et encarts), name: couverture, widget: image, choose_url: false, required: false, hint: "Par défaut : le visuel principal." }
+      - { label: Texte alternatif de la couverture, name: couverture_alt, widget: text, required: false }
+      - label: Aperçus du produit (galerie)
+        name: apercus
+        widget: list
+        required: false
+        summary: "{{fields.alt}}"
+        hint: "Pages réelles du kit en PNG, JPG ou WebP."
+        fields:
+          - { label: Image, name: image, widget: image, choose_url: false }
+          - { label: Texte alternatif, name: alt, widget: text }
+      - { label: Contenu du kit (une ligne par élément), name: contenu, widget: list, required: false, field: { label: Élément, name: element, widget: string } }
+      - { label: Avantages pour les parents, name: avantages, widget: list, required: false, field: { label: Avantage, name: avantage, widget: string } }
+      - { label: Étapes de téléchargement, name: telechargement, widget: list, required: false, field: { label: Étape, name: etape, widget: string } }
+      - label: Questions fréquentes
+        name: faq
+        widget: list
+        required: false
+        summary: "{{fields.question}}"
+        fields:
+          - { label: Question, name: question, widget: string }
+          - { label: Réponse, name: reponse, widget: text }
+      - { label: Mention « fichier numérique », name: mention_numerique, widget: text, required: false }
+      - label: Thèmes qui affichent l’encart commercial
+        name: themes_encart
+        widget: relation
+        collection: reglages
+        file: themes
+        value_field: "themes.*.nom"
+        display_fields: ["themes.*.nom"]
+        search_fields: ["themes.*.nom"]
+        multiple: true
+        required: false
+        hint: "Les fiches et pages de ces thèmes montrent l'encart de vente sous les ressources gratuites."
+      - label: Bannière de l’accueil
+        name: banniere
+        widget: object
+        required: false
+        collapsed: true
+        fields:
+          - { label: Afficher la bannière, name: actif, widget: boolean, default: true }
+          - { label: Titre, name: titre, widget: string }
+          - { label: Sous-titre, name: sous_titre, widget: text }
+          - { label: Ligne d’informations, name: ligne, widget: string, hint: "{prix} est remplacé par le prix." }
+          - { label: Texte du bouton, name: bouton, widget: string }
+      - label: Encart sous les ressources gratuites
+        name: encart
+        widget: object
+        required: false
+        collapsed: true
+        fields:
+          - { label: Titre, name: titre, widget: string }
+          - { label: Texte, name: texte, widget: text }
+          - { label: Texte du bouton, name: bouton, widget: string }
+      - label: Page gratuite d’entrée (Google)
+        name: page_gratuite
+        widget: object
+        required: false
+        collapsed: true
+        hint: "Regroupe les coloriages d'un thème et mène au produit. {n} = nombre de coloriages publiés."
+        fields:
+          - { label: Adresse de la page, name: url, widget: string }
+          - label: Thème regroupé
+            name: theme
+            widget: relation
+            collection: reglages
+            file: themes
+            value_field: "themes.*.nom"
+            display_fields: ["themes.*.nom"]
+            search_fields: ["themes.*.nom"]
+          - { label: Nom court (fil d’Ariane), name: nom_court, widget: string, required: false }
+          - { label: Titre de la page (H1), name: titre_h1, widget: string }
+          - { label: Titre pour Google, name: titre_seo, widget: string, required: false }
+          - { label: Description pour Google, name: description_seo, widget: text, required: false }
+          - { label: Introduction (un paragraphe par ligne), name: intro, widget: list, required: false, field: { label: Paragraphe, name: paragraphe, widget: text } }
 
   - name: reglages
     label: Réglages

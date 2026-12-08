@@ -160,7 +160,100 @@
     }
   }
 
+  /* ---------- Mesure des clics (facultative) ----------
+     Rien n'est envoyé tant que le visiteur n'a pas accepté la mesure d'audience : assets/consent.js
+     (publié seulement si un identifiant Google est configuré) expose alors `window.chelseaMesure`.
+     Événements : view_product, click_buy, download_coloring, click_christmas_banner.
+     « click_buy » = clic vers Payhip : une intention d'achat, jamais une vente. */
+  const mesureActive = () => !!(window.chelseaMesure && window.chelseaMesure.actif);
+  const suivre = (nom, params) => {
+    if (mesureActive()) window.chelseaMesure.envoyer(nom, params || {});
+  };
+  const lireJson = (texte) => {
+    try {
+      return JSON.parse(texte || '{}');
+    } catch {
+      return {};
+    }
+  };
+
+  // Origine du clic vers la page produit (accueil / coloriage), gardée le temps de la visite et seulement après accord.
+  const CLE_ORIGINE = 'chelsea-origine';
+  const memoriserOrigine = (origine) => {
+    if (!mesureActive()) return;
+    try {
+      sessionStorage.setItem(CLE_ORIGINE, origine);
+    } catch {
+      /* stockage indisponible : sans importance */
+    }
+  };
+  const lireOrigine = () => {
+    if (!mesureActive()) return 'page-produit';
+    try {
+      const o = sessionStorage.getItem(CLE_ORIGINE);
+      return o === 'accueil' || o === 'coloriage' ? o : 'page-produit';
+    } catch {
+      return 'page-produit';
+    }
+  };
+
+  function initMesure() {
+    // Page produit : view_product (dès que la mesure est active, y compris si l'accord est donné après l'arrivée).
+    const vue = document.querySelector('[data-vue-produit]');
+    if (vue) {
+      let fait = false;
+      const envoyer = () => {
+        if (fait) return;
+        fait = true;
+        suivre('view_product', lireJson(vue.dataset.vueProduit));
+      };
+      if (mesureActive()) envoyer();
+      else document.addEventListener('chelsea:mesure-active', envoyer, { once: true });
+    }
+
+    document.addEventListener('click', (e) => {
+      const lien = e.target.closest('a');
+      if (!lien) return;
+
+      const origine = lien.closest('[data-origine]') || lien;
+      if (origine.dataset.origine) memoriserOrigine(origine.dataset.origine);
+
+      // Bouton d'achat : l'adresse Payhip reçoit l'origine du visiteur dans utm_content.
+      if (lien.hasAttribute('data-payhip')) {
+        const o = lireOrigine();
+        try {
+          const u = new URL(lien.href);
+          u.searchParams.set('utm_content', o);
+          lien.href = u.toString();
+        } catch {
+          /* adresse inchangée */
+        }
+        const params = lireJson(lien.dataset.evtParams);
+        suivre('click_buy', { ...params, origin: o, link_url: lien.href });
+        return;
+      }
+      if (lien.dataset.evt === 'click_christmas_banner') {
+        suivre('click_christmas_banner', lireJson(lien.dataset.evtParams));
+        return;
+      }
+      // Téléchargement d'un coloriage (catalogue, fiche ou page de sélection).
+      if (lien.dataset.dl === 'coloriage') {
+        const carte = lien.closest('.card');
+        const titre = carte ? (carte.querySelector('.card__title a') || {}).textContent : (document.querySelector('h1') || {}).textContent;
+        const adresse = carte ? (carte.querySelector('.card__title a') || {}).getAttribute('href') : location.pathname;
+        const identifiant = String(adresse || '').split('/').filter(Boolean).pop() || '';
+        suivre('download_coloring', {
+          coloring_title: (titre || '').trim(),
+          coloring_id: identifiant,
+          file_name: (lien.getAttribute('download') || '').trim(),
+          placement: (document.body.dataset.page || '') + (carte ? '-carte' : ''),
+        });
+      }
+    });
+  }
+
   const racine = document.querySelector('[data-catalogue]');
   if (racine) initCatalogue(racine);
   initPartage();
+  initMesure();
 })();

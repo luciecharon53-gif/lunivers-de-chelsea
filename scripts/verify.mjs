@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { lireThemes, lireRessources, Rapport } from './lib/content.mjs';
+import { lireThemes, lireRessources, lireProduits, Rapport } from './lib/content.mjs';
 
 const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(racine, 'dist');
@@ -104,6 +104,96 @@ for (const r of ressources) {
   noms.add(`${r.slug}.${r.ext}`);
 }
 
+// Aucun fichier payant ou « documentaire » dans le site public (le PDF du kit reste sur Payhip)
+const INTERDITES = /\.(pdf|zip|rar|7z|epub|mobi|docx?|xlsx?|pptx?)$/i;
+let nbFichiers = 0;
+for await (const f of fichiers(dist)) {
+  nbFichiers++;
+  if (INTERDITES.test(f)) probleme(path.relative(dist, f), 'fichier payant ou document interdit dans le site public (dist/)');
+}
+
+// Produits numériques : page de vente, liens Payhip, données structurées, bannière, page gratuite d'entrée
+const decoder = (t) => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const lirePage = async (adresse) => fs.readFile(path.join(dist, adresse, 'index.html'), 'utf8').catch(() => null);
+const produits = await lireProduits(racine, themes, rapport);
+const ressourcesPubliees = ressources;
+const accueil = await fs.readFile(path.join(dist, 'index.html'), 'utf8');
+let nbLiensPayhip = 0;
+for (const p of produits) {
+  const nom = `/${p.slug}/`;
+  const html = await lirePage(p.slug);
+  if (!html) { probleme(nom, 'page produit absente'); continue; }
+  if (!sitemap.includes(`${nom}`)) probleme(nom, 'absente du sitemap');
+  const h1 = decoder(html.match(/<h1[^>]*>([^<]*)<\/h1>/)?.[1] ?? '');
+  if (h1 !== p.h1) probleme(nom, `H1 « ${h1} » différent de celui attendu « ${p.h1} »`);
+  const titre = decoder(html.match(/<title>([^<]*)<\/title>/)?.[1] ?? '');
+  if (titre !== p.titreSeo) probleme(nom, `title « ${titre} » différent de celui attendu`);
+  const meta = decoder(html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? '');
+  if (p.descriptionSeo && meta !== p.descriptionSeo) probleme(nom, 'meta description différente de celle attendue');
+  if (!html.includes(`>${p.boutonAchat}<`)) probleme(nom, `bouton « ${p.boutonAchat} » introuvable`);
+  if (!/<link rel="canonical" href="https?:\/\/[^"]+\/[^"]*"/.test(html) || !html.includes(`${nom}"`)) probleme(nom, 'canonical de la page produit absente');
+  if (!/<meta property="og:image" content="https?:\/\/[^"]+"/.test(html)) probleme(nom, 'image Open Graph absente');
+
+  // Product + Offer, sans avis ni note inventés
+  const jsonld = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
+  const produitLd = jsonld.flatMap((o) => (Array.isArray(o?.['@graph']) ? o['@graph'] : [o])).find((o) => o?.['@type'] === 'Product');
+  if (!produitLd) probleme(nom, 'données structurées Product absentes');
+  else {
+    const o = produitLd.offers;
+    if (!o || o['@type'] !== 'Offer') probleme(nom, 'Offer absente du Product');
+    else {
+      if (Number(o.price) !== p.prix) probleme(nom, `prix structuré ${o.price} ≠ ${p.prix}`);
+      if (o.priceCurrency !== p.devise) probleme(nom, 'devise structurée incorrecte');
+      if (new URL(String(o.url || 'x:')).pathname !== nom) probleme(nom, 'url de l’Offer ≠ page produit (Google attend l’adresse de la page qui affiche l’offre)');
+    }
+    for (const interdit of ['aggregateRating', 'review', 'ratingValue', 'reviewCount', 'priceValidUntil'])
+      if (JSON.stringify(produitLd).includes(`"${interdit}"`)) probleme(nom, `« ${interdit} » présent dans les données structurées (rien ne doit être inventé)`);
+  }
+
+  // Images du produit
+  for (const m of html.matchAll(/<img\b[^>]*\bsrc="(\/medias\/produits\/[^"]+)"/g)) if (!(await cibleExiste(m[1]))) probleme(nom, `visuel introuvable : ${m[1]}`);
+
+  // Page gratuite d'entrée
+  if (p.pageGratuite) {
+    const g = p.pageGratuite;
+    const gh = await lirePage(g.url);
+    const gnom = `/${g.url}/`;
+    if (!gh) probleme(gnom, 'page gratuite absente');
+    else {
+      if (!sitemap.includes(gnom)) probleme(gnom, 'absente du sitemap');
+      const attendu = ressourcesPubliees.filter((r) => (r.themes ?? []).some((t) => (t.slug ?? t.nom ?? t) === g.theme.slug || (t.nom ?? t) === g.theme.nom)).length;
+      const cartes = (gh.match(/<li class="card"|<article class="card"|class="card"/g) || []).length;
+      if (cartes !== attendu) probleme(gnom, `${cartes} coloriage(s) affiché(s), ${attendu} attendu(s)`);
+      const dl = (gh.match(/data-dl="coloriage"/g) || []).length;
+      if (dl < attendu) probleme(gnom, `${dl} lien(s) de téléchargement direct, ${attendu} attendu(s)`);
+      if (!/<a [^>]*href="\/kit-lutin-farceur-noel\/"/.test(gh) && !gh.includes(`href="${nom}"`)) probleme(gnom, 'aucun lien vers la page produit');
+      if (!/"@type":"CollectionPage"|"@type":"ItemList"/.test(gh)) probleme(gnom, 'données structurées de collection absentes');
+    }
+    // Les fiches du thème renvoient vers la page gratuite (pas vers un ancien /themes/… supprimé)
+    if (!accueil.includes(`href="/${g.url}/"`)) probleme('/', `aucun lien vers /${g.url}/`);
+  }
+  if (p.banniere && !accueil.includes(`href="${nom}"`)) probleme('/', `bannière : lien vers ${nom} absent de l’accueil`);
+  if (p.banniere && accueil.indexOf('class="grid') !== -1 && accueil.indexOf(p.banniere.titre.replace(/&/g, '&amp;')) > accueil.indexOf('class="grid')) probleme('/', 'la bannière doit se trouver au-dessus du catalogue');
+}
+
+// Tous les liens Payhip du site : adresse officielle, nouvel onglet, UTM cohérents
+const officiels = new Set(produits.map((p) => new URL(p.lienBase).origin + new URL(p.lienBase).pathname));
+const origines = new Map();
+for (const f of pagesHtml) {
+  const html = await fs.readFile(f, 'utf8');
+  const nom = '/' + path.relative(dist, f).replace(/index\.html$/, '');
+  for (const m of html.matchAll(/<a\b[^>]*href="(https:\/\/payhip\.com[^"]*)"[^>]*>/g)) {
+    nbLiensPayhip++;
+    const url = new URL(decoder(m[1]));
+    if (!officiels.has(url.origin + url.pathname)) probleme(nom, `lien Payhip non officiel : ${url.href}`);
+    if (!/\btarget="_blank"/.test(m[0]) || !/\brel="[^"]*noopener/.test(m[0])) probleme(nom, 'lien Payhip sans target="_blank" rel="noopener"');
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) if (!url.searchParams.get(k)) probleme(nom, `lien Payhip sans ${k}`);
+    const c = url.searchParams.get('utm_content');
+    origines.set(c, (origines.get(c) || 0) + 1);
+  }
+}
+if (produits.length && !nbLiensPayhip) probleme('site', 'aucun lien d’achat Payhip trouvé');
+
 // Poids
 let poidsMin = 0, maxMin = 0;
 for (const r of ressources) {
@@ -116,6 +206,7 @@ const ko = (n) => `${Math.round(n / 1024)} Ko`;
 
 console.log(`Pages HTML contrôlées : ${pagesHtml.length} · liens/fichiers internes : ${nbLiens} · images : ${nbImages} · blocs JSON-LD : ${nbJsonLd}`);
 console.log(`Sitemap : ${locs.length} adresses · originaux identiques : ${identiques}/${ressources.length}`);
+console.log(`Produits : ${produits.length} · liens Payhip : ${nbLiensPayhip} (${[...origines].map(([k, v]) => `${k} ${v}`).join(', ') || 'aucun'}) · ${nbFichiers} fichiers publics, aucun PDF/ZIP/document`);
 console.log(`Poids : accueil ${ko(poidsAccueil)} (HTML) · miniatures ${ko(poidsMin)} au total (plus lourde : ${ko(maxMin)})`);
 if (problemes.length) {
   console.error(`\n❌ ${problemes.length} problème(s) :\n- ${problemes.join('\n- ')}`);

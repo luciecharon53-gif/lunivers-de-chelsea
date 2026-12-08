@@ -100,7 +100,7 @@ export async function enParallele(elements, n, fn) {
 }
 
 /** Image de partage par défaut (accueil et pages de catégories) : mosaïque de miniatures sur fond crème. */
-export async function mosaiqueAccueil(ressources, dist) {
+export async function mosaiqueAccueil(ressources, dist, nomSortie = 'accueil') {
   const choix = [];
   const pas = Math.max(1, Math.floor(ressources.length / 8));
   for (let i = 0; i < ressources.length && choix.length < 8; i += pas) choix.push(ressources[i]);
@@ -125,7 +125,7 @@ export async function mosaiqueAccueil(ressources, dist) {
   await sharp({ create: { width: L, height: H, channels: 3, background: '#fff1dc' } })
     .composite(calques)
     .jpeg({ quality: 82, mozjpeg: true })
-    .toFile(path.join(dist, 'medias/social/accueil.jpg'));
+    .toFile(path.join(dist, `medias/social/${nomSortie}.jpg`));
 }
 
 /** Icônes du site : favicon.ico (PNG 32 px emballé en ICO) et apple-touch-icon.png. */
@@ -145,4 +145,36 @@ export async function icones(sourceSvg, dist) {
   await fs.writeFile(path.join(dist, 'favicon.ico'), Buffer.concat([entete, png32]));
   await sharp(svg, { density: 384 }).resize(180, 180).flatten({ background: '#fff4e0' }).png().toFile(path.join(dist, 'apple-touch-icon.png'));
   await fs.copyFile(sourceSvg, path.join(dist, 'favicon.svg'));
+}
+
+/** Visuels d'un produit numérique : version web du visuel, couverture (bannière/encart), aperçus et image de partage.
+ *  Seules des versions d'affichage sont publiées : aucun fichier payant n'est copié dans dist/. */
+export async function traiterImagesProduit(p, { dist }) {
+  const s = p.slug;
+  const sortie = async (nom) => {
+    const cible = path.join(dist, 'medias/produits', nom);
+    await fs.mkdir(path.dirname(cible), { recursive: true });
+    return cible;
+  };
+  const webp = async (chemin, nom, max, qualite) => {
+    const info = await sharp(chemin, { limitInputPixels: 120e6 })
+      .rotate()
+      .resize({ width: max, height: max, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: qualite, effort: 5 })
+      .toFile(await sortie(nom));
+    return { url: `/medias/produits/${nom}`, largeur: info.width, hauteur: info.height };
+  };
+  p.visuel.web = await webp(p.visuel.chemin, `${s}-visuel.webp`, 1200, 84);
+  p.couverture.web = await webp(p.couverture.chemin, `${s}-couverture.webp`, 560, 84);
+  for (const [i, a] of p.apercus.entries()) a.web = await webp(a.chemin, `${s}-apercu-${i + 1}.webp`, 1000, 82);
+
+  // Image de partage : le visuel entier, centré sur le fond vert sapin du kit (pas de recadrage).
+  const fond = '#235039';
+  await sharp(p.visuel.chemin, { limitInputPixels: 120e6 })
+    .rotate()
+    .resize({ width: 1200, height: 630, fit: 'contain', background: fond })
+    .flatten({ background: fond })
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toFile(await sortie(`${s}-partage.jpg`));
+  p.partageUrl = `/medias/produits/${s}-partage.jpg`;
 }

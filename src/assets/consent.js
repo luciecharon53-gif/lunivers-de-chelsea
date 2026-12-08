@@ -15,6 +15,21 @@
   }
   if (!config || !config.id || !/^(G|GTM)-[A-Z0-9]+$/.test(config.id)) return;
 
+  // Interface de mesure utilisée par site.js (événements). Inactive tant que le visiteur n'a pas accepté.
+  const mesure = {
+    actif: false,
+    envoyer(nom, params) {
+      const donnees = params || {};
+      if (config.fournisseur === 'gtm') {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push(Object.assign({ event: nom }, donnees));
+      } else if (typeof window.gtag === 'function') {
+        window.gtag('event', nom, Object.assign({}, donnees, { transport_type: 'beacon' }));
+      }
+    },
+  };
+  window.chelseaMesure = mesure;
+
   const CLE = 'chelsea-consentement';
   const DUREE = 180 * 24 * 3600 * 1000; // 6 mois
   let charge = false;
@@ -56,6 +71,8 @@
       script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(config.id)}`;
     }
     document.head.appendChild(script);
+    mesure.actif = true;
+    document.dispatchEvent(new CustomEvent('chelsea:mesure-active'));
   }
 
   function purgerCookies() {
@@ -90,6 +107,7 @@
       zone.remove();
       if (choix === 'accepte') charger();
       else if (charge) {
+        mesure.actif = false;
         purgerCookies();
         location.reload();
       }

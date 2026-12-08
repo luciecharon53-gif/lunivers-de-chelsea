@@ -1,0 +1,112 @@
+# Kit numérique vendu sur Payhip — une fiche = une page produit + (facultatif) une bannière d'accueil,
+# un encart sur les coloriages liés et une page gratuite d'entrée pour Google.
+# Pour ajouter un autre kit : copier ce fichier (ou Administration → Produits → Créer une entrée).
+# ⚠️ Ne jamais déposer le PDF payant dans ce dépôt : seuls les visuels de présentation (PNG/JPG/WebP) sont acceptés.
+# {prix} est remplacé automatiquement par le prix (ex. « 3,50 € »).
+
+actif: true
+nom: La Boîte à Malices du Petit Lutin
+nom_court: Kit lutin farceur de Noël
+url: kit-lutin-farceur-noel
+campagne: kit-lutin-farceur-noel
+prix: 3.5
+devise: EUR
+lien_achat: https://payhip.com/b/ubtx0
+bouton_achat: Acheter mon kit – {prix}
+public: Familles avec enfants de 3 à 7 ans
+age_min: 3
+age_max: 7
+format: PDF à imprimer · 29 pages A4
+date: 2026-12-07T00:00:00.000Z
+
+titre_h1: Kit lutin farceur de Noël à imprimer – La Boîte à Malices du Petit Lutin
+titre_seo: "Kit lutin farceur à imprimer : 30 farces de Noël | L’Univers de Chelsea"
+description_seo: Découvrez 30 farces de lutins, 79 accessoires à découper, des lettres et des activités de Noël pour les enfants de 3 à 7 ans. Kit PDF de 29 pages à 3,50 €.
+accroche: Farces, gestes de gentillesse et accessoires pour petits lutins de 3 à 7 ans.
+
+visuel: /uploads/produits/boite-a-malices-du-petit-lutin-visuel.jpg
+visuel_alt: "Visuel du kit « La Boîte à Malices du Petit Lutin » : la couverture du PDF, avec un petit lutin au bonnet rouge qui sort d’une boîte cadeau, sur fond vert sapin, et la mention « 29 pages A4 à imprimer »"
+couverture: /uploads/produits/boite-a-malices-du-petit-lutin-couverture.jpg
+couverture_alt: "Couverture du kit « La Boîte à Malices du Petit Lutin » : un petit lutin au bonnet rouge sort d’une boîte cadeau, avec une seconde page derrière"
+# Galerie d'aperçus : ajouter ici d'autres visuels réels du kit (pages du PDF en PNG/JPG). Exemple :
+# apercus:
+#   - image: /uploads/produits/apercu-farces.png
+#     alt: Description de ce que montre l'image
+apercus: []
+
+contenu:
+  - 29 pages A4 à imprimer
+  - 30 farces de lutins
+  - 30 petits mots détachables
+  - 79 accessoires à découper
+  - 10 Petites Étoiles de Noël
+  - 2 cartes de bienveillance personnalisables
+  - Lettre d’arrivée
+  - Lettre de départ
+  - Lettre au Père Noël
+  - Lutin en papier à découper
+  - Fiche souvenir
+  - Coloriages
+  - Activité créative
+  - Guide pour les parents
+
+avantages:
+  - 30 idées de farces à choisir à votre rythme.
+  - Un kit à imprimer et à rouvrir chaque hiver, réutilisable chaque année.
+  - Tout se fait avec ce qu’on a à la maison.
+  - Un guide pour les parents, pour se lancer facilement.
+  - Un lutin bienveillant, qui amuse et surprend sans jamais surveiller ni juger le comportement des enfants.
+  - Des Petites Étoiles de Noël et des cartes de bienveillance pour de beaux souvenirs en famille.
+
+telechargement:
+  - "Cliquez sur « Acheter mon kit » : vous passez sur Payhip, qui gère le paiement."
+  - Payhip vous livre le fichier PDF du kit.
+  - Imprimez les pages en A4 à la maison, découpez, et la magie peut commencer.
+
+faq:
+  - question: Qu’est-ce que je reçois exactement ?
+    reponse: Un fichier numérique (PDF) de 29 pages A4 à imprimer chez vous. Aucun produit physique n’est expédié.
+  - question: Pour quel âge est ce kit ?
+    reponse: Il est pensé pour les enfants de 3 à 7 ans, à partager en famille.
+  - question: Comment se passent le paiement et la livraison ?
+    reponse: Ils sont entièrement gérés par Payhip. Vous cliquez sur le bouton d’achat, puis Payhip s’occupe du paiement et de la livraison du fichier.
+  - question: Que contient le kit ?
+    reponse: 30 farces de lutins, 30 petits mots détachables, 79 accessoires à découper, 10 Petites Étoiles de Noël, 2 cartes de bienveillance personnalisables, une lettre d’arrivée, une lettre de départ, une lettre au Père Noël, un lutin en papier à découper, une fiche souvenir, des coloriages, une activité créative et un guide pour les parents.
+  - question: De quoi ai-je besoin pour l’utiliser ?
+    reponse: Le kit est pensé pour se faire avec ce qu’on a à la maison. Pour imprimer et découper les pages, il vous faut une imprimante, du papier A4 et des ciseaux.
+  - question: Puis-je le réutiliser chaque année ?
+    reponse: Oui, c’est un fichier numérique que vous pouvez réimprimer chaque hiver, pour un usage personnel et familial. La revente et le partage du fichier ne sont pas autorisés.
+
+mention_numerique: "Fichier numérique (PDF) : aucun produit physique n’est expédié. Paiement et livraison du fichier assurés par Payhip."
+
+# Les fiches de ces thèmes affichent l'encart commercial (coloriages et ressources de Noël).
+themes_encart:
+  - Noël
+  - Lutin farceur
+
+# Bannière en haut du catalogue (accueil). Mettre « actif: false » pour la retirer sans supprimer le produit.
+banniere:
+  actif: true
+  titre: Et si votre lutin faisait encore plus de farces cette année ?
+  sous_titre: 30 farces rigolotes, des accessoires prêts à découper et de merveilleux souvenirs de Noël en famille.
+  ligne: 29 pages à imprimer · 3 à 7 ans · {prix}
+  bouton: Découvrir le kit de Noël
+
+# Encart discret affiché sous les coloriages et ressources liés.
+encart:
+  titre: Votre enfant adore les lutins farceurs ?
+  texte: "Prolongez la magie de Noël avec La Boîte à Malices du Petit Lutin : 30 farces, des accessoires prêts à découper et des surprises bienveillantes pour toute la famille."
+  bouton: Découvrir les 30 farces du lutin
+
+# Page gratuite d'entrée (Google / Google Images) : regroupe les coloriages du thème indiqué.
+# {n} = nombre de coloriages publiés dans ce thème.
+page_gratuite:
+  url: coloriages-lutin-farceur-noel
+  theme: Lutin farceur
+  nom_court: Coloriages lutin farceur
+  titre_h1: "{n} coloriages de lutins farceurs gratuits à imprimer"
+  titre_seo: "{n} coloriages lutin farceur gratuits à imprimer – Noël"
+  description_seo: "Coloriages de lutins farceurs gratuits à imprimer : lutin et sapin, renne, biscuits, luge… {n} dessins de Noël en A4, à télécharger sans inscription."
+  intro:
+    - "Retrouvez ici {n} coloriages de lutins farceurs à imprimer gratuitement : un lutin qui se cache derrière le sapin, déroule du papier toilette, prépare des biscuits ou file en luge… Chaque coloriage de Noël se télécharge d’un clic, sans inscription, au format A4."
+    - "Ces dessins de lutins du Père Noël, aux traits bien marqués, sont faciles à colorier pour les enfants, à la maison comme en maternelle : une activité de Noël à partager en famille."
